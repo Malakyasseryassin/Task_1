@@ -70,8 +70,28 @@ export async function createPerk(req, res, next) {
 // TODO
 // Update an existing perk by ID and validate only the fields that are being updated 
 export async function updatePerk(req, res, next) {
-  
+  try {
+    // validate only fields provided in req.body (partial validation)
+    const { value, error } = perkSchema.validate(req.body, { abortEarly: false, allowUnknown: false });
+    if (error) return res.status(400).json({ message: error.message });
+
+    // find and update perk
+    const updatedPerk = await Perk.findByIdAndUpdate(
+      req.params.id,   // ID from the URL
+      { $set: value }, // fields to update
+      { new: true, runValidators: true } // return updated doc & run mongoose validation
+    );
+
+    if (!updatedPerk) {
+      return res.status(404).json({ message: 'Perk not found' });
+    }
+
+    res.json({ perk: updatedPerk });
+  } catch (err) {
+    next(err);
+  }
 }
+
 
 
 // Delete a perk by ID
